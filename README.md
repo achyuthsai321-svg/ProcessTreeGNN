@@ -1,38 +1,75 @@
 # ProcessTreeGNN
 
-## Experimental Sysmon stream scoring
+**Can the relationships between Windows processes, files and modules help identify ransomware-associated activity?** ProcessTreeGNN turns groups of Sysmon events into graphs, then uses a graph neural network (GNN) to score each group. This cybersecurity research project compares that approach with gradient boosting and tests how well the same model works on a second dataset.
 
-Open Run_Sysmon.bat on Windows. Choose 1 for simulated event XML or 2 for the read-only local Sysmon subscription. [Setup, evidence and limitations](LIVE.md). The Windows subscription is unverified. Recorded replay matches offline decisions, including the missed positives. This is not endpoint protection.
+[Run the demos](#run-the-demos) · [Explore the results](#what-the-experiments-show) · [Read the research report](RESEARCH.md) · [Check the tests](study/tests.txt)
 
-A PyTorch research project for classifying ransomware-associated activity in labelled Windows event windows. It includes a local process dashboard, a replayable trained model and a reproducible comparison with gradient boosting.
+![A SILRAD window contains 67 or 68 events. The graph links a child process to a parent, a file and a module. Two rounds of message passing produce a window score.](docs/architecture.png)
 
-**Status · research release 0.4.0**  
-This is a new experiment on SILRAD with a transfer test on RADAR. The original paper's REPROD/OpTC split and 99.375% accuracy have not been reproduced. The supplied model misses many positive windows and is unsuitable for endpoint protection.
+> **Research release 0.4.0** · The model scores a window of events. It cannot identify which file or process is malicious. On the RADAR transfer test it missed 460 of 500 positive windows at the selected cutoff. Keep existing endpoint protection enabled.
 
-[Research report](RESEARCH.md) · [Results](study/full42/metrics.json) · [Window manifest](study/windows.csv) · [Transfer test](study/full42/transfer.json) · [Tests](study/tests.txt)
+## How a process tree becomes a graph
 
-![ROC, precision-recall, confusion counts and model selection](study/results.png)
+Imagine a parent process starts a child. The child loads a module and creates a file. A process tree shows who started whom. Adding the file and module lets the model also see which resources the child interacted with.
 
-## What ran
+1. **Group the events.** The [SILRAD adapter](silrad.py) preserves the order of 196,840 records and divides them into 2,925 non-overlapping windows. A window is positive if it contains at least one event labelled ransomware-associated.
+2. **Connect related activity.** The diagram shows three example edges. The child points to its parent and the module it used. The file points to the process that generated it. These arrows describe relationships, not the order of events. SILRAD provides encoded fields, so the adapter can only approximate the original identities.
+3. **Learn from neighbours.** The [PyTorch model](model.py) encodes processes and artifacts separately. Across two layers it exchanges information in both directions, using different weights for different relationships.
+4. **Score the window.** The model combines the mean, maximum and attention-weighted process representations. A classifier converts the combined representation into one score. Changing the decision threshold changes how many windows get flagged.
 
-- All 196,840 SILRAD records became 2,925 consecutive event windows. Four repeated graphs were excluded from later splits, leaving 1,964 training, 479 validation and 478 test windows.
-- Three full model initializations, two component ablations and a 981-feature boosting baseline were evaluated. Every run used the same test windows.
-- The default seed 42 GNN caught 40 of 48 positive windows at 0.5, with 80 false positives. At the validation-selected cutoff it caught 4 of 48 with 20 false positives. The model is sensitive to threshold choice.
-- The same validation cutoff detected only 40 of 500 positive RADAR windows. These are window-level results on archived logs. A positive label means at least one event in the window was labelled ransomware-associated.
+The network has **17,652,434 trainable parameters**. The [baseline](train.py) summarizes each graph with 981 statistical features. Both approaches use the same held-out windows.
 
-## Windows quick start
+## Run the demos
 
-Extract the entire ZIP. Install 64-bit Python 3.12 with the Python launcher. Only the first setup and dataset downloads require a connection if the required files are already cached locally.
+Download the [project ZIP](https://github.com/achyuthsai321-svg/ProcessTreeGNN/archive/refs/heads/main.zip) and extract it. On Windows, install 64-bit Python 3.12 with the Python launcher. The launchers create a local environment. Initial dependency installation and dataset downloads require internet access.
 
-| Action | File |
-|---|---|
-| Inspect results without installing Python | Open study/full42/report.html or study/results.png |
-| Replay the included checkpoint | Double-click Run_Study.bat and select 1 |
-| Retrain the complete labelled study | Double-click Run_Study.bat and select 2 |
-| View live PID and parent PID activity | Double-click Run_Monitor.bat. Press Ctrl+C to stop. |
-| Reproduce the earlier 20-graph dataset-origin experiment | Run_Pilot.bat |
+| What you want to see | How to start | What to expect |
+|---|---|---|
+| Saved results | Open `study/full42/report.html` locally | Compare three thresholds without installing Python |
+| Trained model replay | `Run_Study.bat` → **1** | Recompute 478 scores and check them against the saved predictions |
+| Local process activity | `Run_Monitor.bat` | Watch process counts and parent IDs refresh every three seconds |
+| Simulated Sysmon stream | `Run_Sysmon.bat` → **1** | Score two windows of generated XML events |
+| Experimental Windows subscription | `Run_Sysmon.bat` → **2** | Read new events from an existing, readable Sysmon Operational channel |
+| Complete study | `Run_Study.bat` → **2** | Train three initializations and two model variants, fit the baseline and evaluate transfer |
 
-The monitor refreshes every three seconds. It tracks visible processes and their parents, starts and exits. It can miss short-lived processes. It stores the latest 60 snapshots under private/live. No command lines, file contents, network listener or automatic response. PID snapshots lack the Sysmon features required for the classifier. The replay and the dashboard are separate demonstrations.
+### Local process dashboard
+
+![Process dashboard preview with simulated data showing 142 visible processes, 136 parent links, five starts and two exits.](docs/dashboard.png)
+
+*The project’s HTML dashboard rendered with simulated process IDs and counts.* Each sample compares visible processes with the previous snapshot. The monitor keeps the latest 60 samples in `private/live`. It can miss short-lived processes. Press **Ctrl+C** in the terminal to stop it.
+
+The **dashboard** shows operating system activity. The separate **Sysmon reader** builds a graph after every 67 new events and prints an experimental score. It takes no automatic action. [Recorded replay](study/stream-replay.json) matched all 5,233 offline decisions, including the mistakes. The live Windows subscription still needs testing on Windows. See [live setup and limitations](LIVE.md).
+
+## What the experiments show
+
+After removing four graphs that matched earlier partitions, the study retained **1,964 training, 479 validation and 478 test windows**. The [window manifest](study/windows.csv) records the boundaries, class labels and exclusions. The same host or execution may appear in several windows.
+
+### The cutoff changes which events get flagged
+
+![Raising the cutoff from 0.5 to 0.9428 reduced true positives from 40 to 4 and false positives from 80 to 20.](docs/thresholds.png)
+
+For the included seed 42 checkpoint, raising the cutoff avoided **60 false alarms** while missing **36 additional positive windows**. The higher cutoff maximized F1 on validation data. It performed poorly when applied to the held-out data.
+
+### Do graph connections help?
+
+| Experiment | AUROC | Average precision | F1 at 0.5 |
+|---|---:|---:|---:|
+| [GNN · seed 42, included weights](study/full42/metrics.json) | 0.8675 | 0.2853 | 0.4762 |
+| [GNN · seed 7](study/full7/metrics.json) | 0.9165 | 0.4328 | 0.5455 |
+| [GNN · seed 99](study/full99/metrics.json) | 0.9093 | 0.4150 | 0.4211 |
+| [Mean pooling in place of attention](study/no_attention/metrics.json) | 0.8823 | 0.3312 | 0.4727 |
+| [No message passing](study/no_messages/metrics.json) | 0.5847 | 0.1131 | 0.2341 |
+| [Gradient boosting](study/full42/metrics.json) | 0.7954 | 0.2899 | 0.2800 |
+
+AUROC measures how well scores rank positive windows above negatives. F1 combines precision and recall at a chosen cutoff. With seed 42, removing message passing reduced AUROC from 0.8675 to 0.5847. Replacing attention with mean pooling slightly improved AUROC. Each component comparison used one seed, so the evidence for attention is inconclusive.
+
+![Held-out ROC and precision-recall curves, confusion matrix at 0.5, training loss and validation model selection](study/results.png)
+
+### Does the model transfer to another dataset?
+
+The [RADAR experiment](study/full42/transfer.json) kept the seed 42 model and its validation cutoff fixed. On 350,604 archived events grouped into 5,233 windows, it flagged 40 of 500 positives and 76 of 4,733 negatives. **Recall fell to 8%.** RADAR uses different object fields and process identifiers, which limits the comparison.
+
+This release uses [SILRAD](https://doi.org/10.5281/zenodo.17104902) and [RADAR](https://doi.org/10.5281/zenodo.14564541). The original manuscript’s REPROD/OpTC split and reported 99.375% accuracy have not been reproduced. The [earlier pilot](PILOT.md) shows how graph size alone could reveal which dataset a sample came from.
 
 ## Terminal setup
 
@@ -55,7 +92,7 @@ python reproduce.py private/study01
 python figures.py study
 ~~~
 
-Use a fresh destination for every training run. The reproduction command downloads the published SILRAD and RADAR archives, builds graphs, fits five GNN variants and a baseline, produces reports and evaluates transfer. To run offline with local copies use
+Use a fresh destination for every training run. The reproduction command downloads the published SILRAD and RADAR archives, builds graphs, runs five GNN training experiments and a baseline, produces reports and evaluates transfer. To run offline with local copies use
 
 ~~~bash
 python reproduce.py private/study02 --csv fasttext-all-nofamily.csv --radar RADAR-release.zip
@@ -74,12 +111,12 @@ The CSV must match the original SILRAD file bytes. The RADAR ZIP must be the Zen
 | study/full42 | Checkpoint, scale values, test scores and transfer evidence |
 | study/full7, study/full99 | Repeat runs |
 | study/no_attention, study/no_messages | Ablation evidence |
-| monitor.py | Read-only host activity |
+| [monitor.py](monitor.py), [live.py](live.py) | Process dashboard and experimental Sysmon reader |
 | [PILOT.md](PILOT.md), [METHODS.md](METHODS.md), evidence/ | Original source pilot, reconstruction notes and separate pilot results |
 
 Keep the two data adapters separate. The SILRAD weights accept the SILRAD schema only. The original train.py and score.py are for the earlier provenance schema. The two schemas use different feature meanings.
 
-## Publication and data
+## Data and verification
 
-No raw logs, local monitoring output or credentials are included. The compact checkpoint is a numeric NumPy archive. Generated data should stay under private/. See [the report](RESEARCH.md) for dataset attribution, study limitations and the exact protocol. Confirm authorship, permissions and the software license with your project team before assigning a license.
-See [release checks and GitHub upload notes](VERIFY.md).
+The repository excludes raw logs, private monitoring output and credentials. The compact checkpoint is a numeric NumPy archive. Generated data should stay under private/. See [the report](RESEARCH.md) for dataset attribution, study limitations and the exact protocol. 
+See [release checks](VERIFY.md) and [the 17 recorded test results](study/tests.txt).
