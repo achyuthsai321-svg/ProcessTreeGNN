@@ -1,0 +1,12 @@
+test_architecture (test_project.Checks.test_architecture) ... ok
+test_archive (test_project.Checks.test_archive) ... ok
+test_dot (test_project.Checks.test_dot) ... ok
+test_ecar (test_project.Checks.test_ecar) ... ok
+test_group (test_project.Checks.test_group) ... ok
+test_reused_pid (test_project.Checks.test_reused_pid) ... ok
+test_sampling (test_project.Checks.test_sampling) ... ok
+test_threshold (test_project.Checks.test_threshold) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.554s
+

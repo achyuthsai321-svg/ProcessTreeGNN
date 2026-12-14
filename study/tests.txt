@@ -1,0 +1,22 @@
+test_namespace_and_source (test_live.LiveTests.test_namespace_and_source) ... ok
+test_partial (test_live.LiveTests.test_partial) ... ok
+test_windows (test_live.LiveTests.test_windows) ... ok
+test_wrong_channel (test_live.LiveTests.test_wrong_channel) ... ok
+test_architecture (test_project.Checks.test_architecture) ... ok
+test_archive (test_project.Checks.test_archive) ... ok
+test_dot (test_project.Checks.test_dot) ... ok
+test_ecar (test_project.Checks.test_ecar) ... ok
+test_group (test_project.Checks.test_group) ... ok
+test_reused_pid (test_project.Checks.test_reused_pid) ... ok
+test_sampling (test_project.Checks.test_sampling) ... ok
+test_threshold (test_project.Checks.test_threshold) ... ok
+test_batch_and_compact (test_study.Study.test_batch_and_compact) ... ok
+test_label_not_a_feature (test_study.Study.test_label_not_a_feature) ... ok
+test_manifest (test_study.Study.test_manifest) ... ok
+test_metrics (test_study.Study.test_metrics) ... ok
+test_transfer (test_study.Study.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.741s
+
+OK

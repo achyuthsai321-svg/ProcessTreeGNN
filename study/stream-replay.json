@@ -1,0 +1,9 @@
+{
+  "mode": "RADAR CSV replay only",
+  "events": 350604,
+  "windows": 5233,
+  "final_window": 60,
+  "max_absolute_error": 3.129243850708008e-07,
+  "cutoff_disagreements": 0,
+  "median_graph_and_score_ms": 2.25
+}

@@ -1,0 +1,12 @@
+private/
+.venv/
+__pycache__/
+*.py[cod]
+*.pt
+*.gz
+*.dot
+*.jsonl
+*.zip
+.env*
+.pytest_cache/
+.DS_Store
