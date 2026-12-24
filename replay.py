@@ -9,9 +9,9 @@ from benchmark import load
 from silrad import build
 
 
-def replay(folder, out, delay):
+def replay(folder, out, delay, model_dir=None):
     torch.set_num_threads(2)
-    model_dir = Path(__file__).resolve().parent / "study/full42"
+    model_dir = model_dir or Path(__file__).resolve().parent / "study/full42"
     net = restore(model_dir / "weights.npz")
     stats = json.loads((model_dir / "scale.json").read_text())
     cut = json.loads((model_dir / "metrics.json").read_text())["results"][1][
@@ -21,7 +21,7 @@ def replay(folder, out, delay):
         build(folder)
     rows, graphs, (_, _, test), y = load(folder)
     with (model_dir / "predictions.csv").open() as f:
-        reference = {r["id"]: float(r["gnn"]) for r in csv.DictReader(f)}
+        reference = {r["id"]: float(r["gnn"]) for r in csv.DictReader(f) if r["split"] == "test"}
     out.parent.mkdir(parents=True, exist_ok=True)
     errors = []
     with torch.no_grad(), out.open("w", newline="") as f:
@@ -36,7 +36,7 @@ def replay(folder, out, delay):
                 print(key, "window score", round(score, 4), "label", y[i], flush=True)
                 time.sleep(delay)
     print(len(test), "held-out windows. Maximum score difference:", max(errors))
-    if len(test) != 478 or max(errors) > 1e-4:
+    if not test or {rows[i]["id"] for i in test} != set(reference) or max(errors) > 1e-4:
         raise ValueError("Reproduction failed")
 
 
@@ -44,5 +44,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--folder", type=Path, default=Path("private/silrad"))
     p.add_argument("--out", type=Path, default=Path("private/replay.csv"))
+    p.add_argument("--model-dir", type=Path)
     p.add_argument("--delay", type=float, default=0)
     replay(**vars(p.parse_args()))

@@ -1,0 +1,48 @@
+{
+  "source_sha256": "fc1cde7902ad62116f1ed8915ef9b762bc83abfbc6ac40f5bae5b001a08a6e6b",
+  "original": {
+    "train": {
+      "total": 1964,
+      "positive": 180
+    },
+    "validation": {
+      "total": 481,
+      "positive": 111
+    },
+    "test": {
+      "total": 480,
+      "positive": 49
+    }
+  },
+  "retained": {
+    "train": {
+      "total": 1962,
+      "positive": 179
+    },
+    "validation": {
+      "total": 201,
+      "positive": 102
+    },
+    "test": {
+      "total": 300,
+      "positive": 42
+    }
+  },
+  "repeated_digest_groups": 1,
+  "conflicting_digest_groups": 1,
+  "original_encoded_guid_overlap": {
+    "train:validation": 43,
+    "train:test": 1,
+    "validation:test": 20
+  },
+  "retained_encoded_guid_overlap": {
+    "train:validation": 0,
+    "train:test": 0,
+    "validation:test": 0
+  },
+  "exclusions": {
+    "repeated_digest": 6,
+    "earlier_encoded_guid_overlap": 456
+  },
+  "caveat": "Encoded identifiers are proxies; zero exact equality overlap is not execution/host independence. Purging changes the test population."
+}

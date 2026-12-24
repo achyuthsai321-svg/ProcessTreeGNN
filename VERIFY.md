@@ -1,22 +1,30 @@
-# Release checks
+# Reproducing the 0.5.0 research audit
 
-The experiments ran on Linux CPU with Python 3.12.16, torch 2.15.0+cpu, NumPy 2.3.5, scikit-learn 1.8.0, psutil 7.2.2 and Matplotlib 3.10.8. These describe the test environment. The requirements allow compatible versions.
+Use the repository root and Python 3.12 on Linux x86-64. The version file pins direct dependencies for this CPU run. Hardware, thread scheduling and library builds may affect fitted scores.
 
-Verified locally
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-audit.txt
+python -m unittest -v
+python live.py --demo
+python monitor.py --count 2 --interval 1
+```
 
-- All five neural fits and the baseline ran on the same retained partitions. The estimator code, reports, transfer evaluation, weight packing, replay and plots ran individually.
-- A fresh download of the SILRAD release passed the dataset checksum. The replay using the compact checkpoint matched all 478 retained test scores to within 0.000001.
-- RADAR release archive SHA-256 was checked. The raw imbalanced 10 percent CSV was scored using the frozen seed 42 model.
-- The CPU unit tests exercise typed relationships, leakage checks, batching, labels and recomputation of metrics. See study/tests.txt.
-- The process dashboard was checked locally. No raw logs or activity snapshots belong in the GitHub repository.
+Download [the publisher's SILRAD archive](https://github.com/JamilIsp/SILRAD-dataset) and extract fasttext-all-nofamily.csv under private/. The audit checks its SHA-256 against silrad.py. For a new run choose a fresh output path.
 
-Not verified in this environment
+```bash
+python run_audit.py private/fasttext-all-nofamily.csv private/run01
+```
 
-- Windows launchers, hosted GitHub Actions, GPU training, long-duration monitoring, the entire reproduction wrapper in one invocation, and real-time threat detection.
-- Independent execution identities or exact replication of the unavailable original REPROD and OpTC split.
+The command rebuilds all 2,925 graphs, checks labels against source, removes repeated hashes and overlapping proxy identifiers, fits boosting and the seed 42 network, exports charts and errors, then replays the compact checkpoint. Compare private/run01/audit with audit/. The released evidence was made by running these stages individually. For an inexpensive replay of the supplied strict checkpoint after creating strict_graphs use
 
-## GitHub upload
+```bash
+python replay.py --folder private/run01/strict_graphs --model-dir audit/strict/full42 --out private/check.csv
+```
 
-Extract the release into a clean folder. Review study/, README.md and RESEARCH.md. Commit the contents of that folder, including .github/workflows/checks.yml and .gitignore. GitHub Desktop can add the complete folder. Do not commit private/, .venv/, logs or downloaded archives. For an existing repository review the changes before replacing existing files. The weights.npz file under study/full42 is intentional. The workflow runs tests on pushes and pull requests without downloading the datasets. GitHub previews the Markdown and PNG files. Open HTML reports locally.
+The original Windows launchers and reproduce.py retain the v0.4 protocol. The strict experiment has its own entry point. Do not combine metrics, scalers or checkpoints across protocols.
 
-Suggested release tag is v0.4.0. A suitable repository description is “Heterogeneous GNN research on labelled Sysmon event windows with reproducible baselines, ablations, transfer testing and a read-only process monitor.”
+## Publication
+
+Extract into a clean folder. README.md, .github and the Python files belong directly at the repository root. Review the diff on a branch before merging. Keep private/, .venv/, raw data and model.pt out of Git. The compact weights under study/ and audit/ are intentional. The remote repository has not been edited. Hosted CI, Windows and continuous service operation require separate verification.

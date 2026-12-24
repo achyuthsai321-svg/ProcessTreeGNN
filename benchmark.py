@@ -9,19 +9,21 @@ from pathlib import Path
 from model import ProcessTreeGNN, tensors
 from train import scale, features
 from evaluate import audit, evaluate
+from integrity import checked_manifest
 from sklearn.metrics import average_precision_score
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 
 def load(folder):
-    with (folder / "review.csv").open() as f:
-        rows = list(csv.DictReader(f))
+    rows = checked_manifest(folder / "review.csv")
     graphs = []
     seen = {}
     for r in rows:
         r["label"] = int(r["label"])
         with gzip.open(folder / (r["id"] + ".json.gz")) as f:
-            b = f.read()
+            b = f.read(16 * 1024 * 1024 + 1)
+        if len(b) > 16 * 1024 * 1024:
+            raise ValueError("Oversized graph")
         fp = hashlib.sha256(b).hexdigest()
         if fp != r["sha256"]:
             raise ValueError("Graph digest mismatch")
@@ -33,6 +35,7 @@ def load(folder):
         [i for i, r in enumerate(rows) if r["split"] == s and not r["earlier_split"]]
         for s in ["train", "validation", "test"]
     ]
+    audit([rows[i] for part in parts for i in part], True)
     return rows, graphs, parts, np.array([r["label"] for r in rows])
 
 

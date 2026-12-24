@@ -1,3 +1,5 @@
+> Historical 0.4 experiment. See [the current release](README.md) for the stricter split and retraining.
+
 # ProcessTreeGNN for ransomware-associated event-window classification
 
 **Revised experiment and results · December 2026**
