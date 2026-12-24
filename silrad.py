@@ -15,13 +15,21 @@ WINDOWS = 2925
 
 def read(path=None):
     if path is None:
-        with urlopen(URL, timeout=150) as f:
-            raw = f.read(5000000)
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            inner = z.read(
-                next(n for n in z.namelist() if n.endswith("/SILRAD-dataset.zip"))
-            )
+        try:
+            with urlopen(URL, timeout=150) as f:
+                archive = f.read(5000001)
+            if len(archive)>5000000: raise ValueError("Archive too large")
+            with zipfile.ZipFile(io.BytesIO(archive)) as z:
+                name=next(n for n in z.namelist() if n.endswith("/SILRAD-dataset.zip"))
+                if z.getinfo(name).file_size>5000000: raise ValueError("Inner archive too large")
+                inner=z.read(name)
+        except OSError:
+            # Publisher's public mirror; the exact CSV digest below is mandatory.
+            with urlopen("https://raw.githubusercontent.com/JamilIsp/SILRAD-dataset/main/SILRAD-dataset.zip", timeout=150) as f:
+                inner=f.read(5000001)
+            if len(inner)>5000000: raise ValueError("Archive too large")
         with zipfile.ZipFile(io.BytesIO(inner)) as z:
+            if z.getinfo("fasttext-all-nofamily.csv").file_size>100000000: raise ValueError("CSV too large")
             raw = z.read("fasttext-all-nofamily.csv")
     else:
         raw = Path(path).read_bytes()

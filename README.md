@@ -1,5 +1,32 @@
 # ProcessTreeGNN
 
+**Research release 0.5.0 · Windows event graph classification**
+
+[Research report](ProcessTreeGNN-Report.html) · [Reproduction guide](VERIFY.md) · [Integrity audit](audit/integrity.json) · [Error analysis](audit/strict/errors.csv) · [Tests](audit/tests.txt) · [Deployment limits](SECURITY.md)
+
+Open the downloaded HTML report locally. It contains the figures and evidence for the current release.
+
+## Current results
+
+The audit rebuilt 2,925 SILRAD graphs from 196,840 labelled events. Six windows had identical graphs with inconsistent labels across the group. We removed all six and excluded 456 later windows containing identifiers shared with earlier retained partitions. The retained 1,962 training, 201 validation and 300 test windows have no exact overlap in the three checked encoded GUID fields. Host and execution independence remain unknown.
+
+| Classifier | Cutoff | Detected / 42 | False alarms / 258 | F1 | AUROC |
+|---|---:|---:|---:|---:|---:|
+| GNN | 0.5 | 29 | 51 | 0.475 | 0.858 |
+| Boosting | 0.5 | 33 | 100 | 0.377 | 0.789 |
+| GNN | Validation F1 | 20 | 37 | 0.404 | 0.858 |
+| Boosting | Validation F1 | 42 | 227 | 0.270 | 0.789 |
+
+The GNN's validation cutoff reduced false alarms by 14 and missed nine additional positives compared with 0.5. This trade-off and the limited evidence for generalization rule out autonomous use.
+
+![Strict study curves and test confusion matrix](audit/strict/results.png)
+
+Run `python -m unittest -v` after installing dependencies. See [VERIFY.md](VERIFY.md) for the strict training command. The [fresh earlier-protocol fit](audit/retrained/full42/metrics.json) and [strict fit](audit/strict/full42/metrics.json) use different test sets. The supplied manuscript used different source datasets. Its claimed accuracy remains unreproduced.
+
+## Original 0.4 study and demos
+
+The sections below describe the archived 478-window study. The Windows demo launchers still use the archived model. The strict checkpoint lives in audit/strict/full42.
+
 **Can the relationships between Windows processes, files and modules help identify ransomware-associated activity?** ProcessTreeGNN turns groups of Sysmon events into graphs, then uses a graph neural network (GNN) to score each group. This cybersecurity research project compares that approach with gradient boosting and tests how well the same model works on a second dataset.
 
 [Run the demos](#run-the-demos) · [Explore the results](#what-the-experiments-show) · [Read the research report](RESEARCH.md) · [Check the tests](study/tests.txt)

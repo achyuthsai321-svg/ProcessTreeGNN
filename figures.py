@@ -31,7 +31,7 @@ def draw(root):
     )
     fig, axes = plt.subplots(2, 2, figsize=(11, 8.8), layout="constrained")
     fig.suptitle(
-        "ProcessTreeGNN   /   SILRAD evaluation · 478 held-out windows",
+        f"ProcessTreeGNN   /   SILRAD evaluation · {len(y)} held-out windows",
         fontsize=16,
         fontweight="bold",
     )

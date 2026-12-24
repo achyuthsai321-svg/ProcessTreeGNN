@@ -1,0 +1,174 @@
+[
+  {
+    "model": "gnn",
+    "rule": "Default",
+    "outcome": "TN",
+    "count": 207,
+    "median_process_artifact_edge": [
+      8.0,
+      35.0,
+      59.0
+    ]
+  },
+  {
+    "model": "gnn",
+    "rule": "Default",
+    "outcome": "FP",
+    "count": 51,
+    "median_process_artifact_edge": [
+      15.0,
+      41.0,
+      51.0
+    ]
+  },
+  {
+    "model": "gnn",
+    "rule": "Default",
+    "outcome": "FN",
+    "count": 13,
+    "median_process_artifact_edge": [
+      16.0,
+      44.0,
+      60.0
+    ]
+  },
+  {
+    "model": "gnn",
+    "rule": "Default",
+    "outcome": "TP",
+    "count": 29,
+    "median_process_artifact_edge": [
+      17.0,
+      38.0,
+      53.0
+    ]
+  },
+  {
+    "model": "gnn",
+    "rule": "Validation F1",
+    "outcome": "TN",
+    "count": 221,
+    "median_process_artifact_edge": [
+      9.0,
+      35.0,
+      58.0
+    ]
+  },
+  {
+    "model": "gnn",
+    "rule": "Validation F1",
+    "outcome": "FP",
+    "count": 37,
+    "median_process_artifact_edge": [
+      15.0,
+      41.0,
+      51.0
+    ]
+  },
+  {
+    "model": "gnn",
+    "rule": "Validation F1",
+    "outcome": "FN",
+    "count": 22,
+    "median_process_artifact_edge": [
+      18.0,
+      41.5,
+      60.0
+    ]
+  },
+  {
+    "model": "gnn",
+    "rule": "Validation F1",
+    "outcome": "TP",
+    "count": 20,
+    "median_process_artifact_edge": [
+      13.0,
+      37.5,
+      50.5
+    ]
+  },
+  {
+    "model": "baseline",
+    "rule": "Default",
+    "outcome": "TN",
+    "count": 158,
+    "median_process_artifact_edge": [
+      14.0,
+      45.5,
+      67.0
+    ]
+  },
+  {
+    "model": "baseline",
+    "rule": "Default",
+    "outcome": "FP",
+    "count": 100,
+    "median_process_artifact_edge": [
+      7.0,
+      29.0,
+      39.0
+    ]
+  },
+  {
+    "model": "baseline",
+    "rule": "Default",
+    "outcome": "FN",
+    "count": 9,
+    "median_process_artifact_edge": [
+      19.0,
+      34.0,
+      53.0
+    ]
+  },
+  {
+    "model": "baseline",
+    "rule": "Default",
+    "outcome": "TP",
+    "count": 33,
+    "median_process_artifact_edge": [
+      16.0,
+      43.0,
+      57.0
+    ]
+  },
+  {
+    "model": "baseline",
+    "rule": "Validation F1",
+    "outcome": "TN",
+    "count": 31,
+    "median_process_artifact_edge": [
+      1.0,
+      67.0,
+      67.0
+    ]
+  },
+  {
+    "model": "baseline",
+    "rule": "Validation F1",
+    "outcome": "FP",
+    "count": 227,
+    "median_process_artifact_edge": [
+      13.0,
+      35.0,
+      52.0
+    ]
+  },
+  {
+    "model": "baseline",
+    "rule": "Validation F1",
+    "outcome": "FN",
+    "count": 0,
+    "median_process_artifact_edge": null
+  },
+  {
+    "model": "baseline",
+    "rule": "Validation F1",
+    "outcome": "TP",
+    "count": 42,
+    "median_process_artifact_edge": [
+      16.5,
+      40.0,
+      56.0
+    ]
+  }
+]
