@@ -14,3 +14,39 @@ jobs:
       - run: python -m unittest -v
       - run: python live.py --demo
       - run: python monitor.py --count 2 --interval 1
+  windows:
+    runs-on: windows-2025
+    env:
+      PTG_LIVE: "1"
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-audit.txt
+      - name: Install signed Microsoft Sysmon on ephemeral runner
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://download.sysinternals.com/files/Sysmon.zip -OutFile "$env:RUNNER_TEMP/sysmon.zip"
+          Expand-Archive "$env:RUNNER_TEMP/sysmon.zip" "$env:RUNNER_TEMP/sysmon"
+          $exe = "$env:RUNNER_TEMP/sysmon/Sysmon64.exe"
+          $sig = Get-AuthenticodeSignature $exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation,') { throw 'Unexpected signature' }
+          & $exe -accepteula -i
+          if ($LASTEXITCODE) { throw 'Installation failed' }
+          Start-Sleep 5
+      - name: Checkpoint restart and controlled Windows processes
+        run: python test_checkpoint.py
+      - name: Repeat Windows integration
+        run: python test_checkpoint.py
+      - name: Verify restart across separate Python processes
+        shell: pwsh
+        run: |
+          python live.py --once
+          if ($LASTEXITCODE) { throw 'Initial checkpoint failed' }
+          1..70 | ForEach-Object { whoami.exe | Out-Null }
+          Start-Sleep 4
+          python live.py --once
+          if ($LASTEXITCODE) { throw 'Restart failed' }
+          python -c "import sqlite3; db=sqlite3.connect('private/sysmon.sqlite3'); n=db.execute('SELECT count(*) FROM scores').fetchone()[0]; print('Committed scores after restart',n); assert n >= 1"

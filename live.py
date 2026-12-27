@@ -1,6 +1,6 @@
 """Local read-only scoring of new Windows Sysmon records. Research use only."""
 
-import argparse, ctypes as ct, json, sys, time
+import argparse, socket, hashlib, json, sys, time
 from pathlib import Path
 from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
@@ -43,81 +43,6 @@ def parse(xml):
     }
 
 
-def records():
-    """Pull only future records from the local channel, closing all handles."""
-    if sys.platform != "win32":
-        raise RuntimeError(
-            "Windows required for live mode. Use --demo on other platforms."
-        )
-    from ctypes import wintypes as w
-
-    dll = ct.WinDLL("wevtapi.dll", use_last_error=True)
-    kernel = ct.WinDLL("kernel32.dll", use_last_error=True)
-    H, D, B, S = w.HANDLE, w.DWORD, w.BOOL, w.LPCWSTR
-
-    def api(lib, name, result, *args):
-        fn = getattr(lib, name)
-        fn.restype = result
-        fn.argtypes = args
-        return fn
-
-    create = api(kernel, "CreateEventW", H, H, B, B, S)
-    wait = api(kernel, "WaitForSingleObject", D, H, D)
-    close = api(kernel, "CloseHandle", B, H)
-    subscribe = api(dll, "EvtSubscribe", H, H, H, S, S, H, H, H, D)
-    get = api(dll, "EvtNext", B, H, D, ct.POINTER(H), D, D, ct.POINTER(D))
-    render = api(dll, "EvtRender", B, H, H, D, D, H, ct.POINTER(D), ct.POINTER(D))
-    release = api(dll, "EvtClose", B, H)
-    signal = create(None, False, False, None)
-    if not signal:
-        raise ct.WinError(ct.get_last_error())
-    sub = None
-    try:
-        sub = subscribe(None, signal, CHANNEL, "*", None, None, None, 1)
-        if not sub:
-            raise ct.WinError(ct.get_last_error())
-        print(
-            "Subscribed to new Sysmon events. Waiting for 67 records per window.",
-            flush=True,
-        )
-        while True:
-            status = wait(signal, 500)
-            if status == 258:
-                continue
-            if status != 0:
-                raise ct.WinError(ct.get_last_error())
-            while True:
-                h = H()
-                n = D()
-                if not get(sub, 1, ct.byref(h), 0, 0, ct.byref(n)):
-                    error = ct.get_last_error()
-                    if error in (259, 1460):
-                        break
-                    raise ct.WinError(error)
-                try:
-                    size, props = D(), D()
-                    if (
-                        not render(None, h, 1, 0, None, ct.byref(size), ct.byref(props))
-                        and ct.get_last_error() != 122
-                    ):
-                        raise ct.WinError(ct.get_last_error())
-                    buf = ct.create_unicode_buffer(
-                        size.value // ct.sizeof(ct.c_wchar) + 1
-                    )
-                    if not render(
-                        None, h, 1, ct.sizeof(buf), buf, ct.byref(size), ct.byref(props)
-                    ):
-                        raise ct.WinError(ct.get_last_error())
-                    event = parse(buf.value)
-                finally:
-                    release(h)
-                yield event
-    finally:
-        if sub:
-            release(sub)
-        close(signal)
-
-
 class Stream:
     def __init__(self):
         torch.set_num_threads(2)
@@ -148,6 +73,7 @@ class Stream:
         return dict(
             window=self.count,
             events=n,
+            processes=len(graph["p"]), artifacts=len(graph["a"]), edges=len(graph["e"]),
             score=score,
             above_study_cutoff=score >= self.cut,
             compute_ms=round((time.perf_counter() - start) * 1000, 3),
@@ -166,6 +92,8 @@ def main():
     p.add_argument(
         "--demo", action="store_true", help="Use generated event format examples"
     )
+    p.add_argument("--state", type=Path, default=ROOT / "private/sysmon.sqlite3")
+    p.add_argument("--once", action="store_true", help="Read one batch then exit")
     args = p.parse_args()
     stream = Stream()
     mode = "SIMULATED" if args.demo else "LIVE EXPERIMENTAL"
@@ -173,7 +101,28 @@ def main():
         mode, "| Not a malware verdict. No automatic actions. Ctrl+C stops collection."
     )
     print("Study cutoff", stream.cut, "| raw object features differ from training.")
-    for event in (demo() if args.demo else records()):
+    if not args.demo:
+        from durable import Recovery
+        base = ROOT / "study/full42"
+        identity = hashlib.sha256(b"sysmon-v1" + socket.gethostname().encode() +
+            b"".join((base / name).read_bytes() for name in ("weights.npz", "scale.json", "metrics.json"))).hexdigest()
+        reader = Recovery(args.state, stream, parse, EMPTY, identity)
+        try:
+            last = 0
+            while True:
+                for result in reader.poll():
+                    print(json.dumps(result), flush=True)
+                if time.monotonic() - last >= 10 or not last or args.once:
+                    cursor, _, pending, windows = reader.state()
+                    print(datetime.now(timezone.utc).isoformat(), "reader active", cursor,
+                          "pending", len(json.loads(pending)), "windows", windows, flush=True)
+                    last = time.monotonic()
+                if args.once:
+                    return
+                time.sleep(1)
+        finally:
+            reader.db.close()
+    for event in demo():
         result = stream.push(event)
         if result:
             print(
@@ -192,7 +141,7 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print("Stopped. Any partial window was discarded.")
+        print("Stopped. Committed live events remain in the checkpoint.")
     except (RuntimeError, OSError, ValueError) as ex:
         sys.exit(
             f"Scoring stopped. {ex}. Check the local Sysmon channel and read permissions."
