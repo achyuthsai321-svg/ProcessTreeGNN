@@ -16,6 +16,8 @@ jobs:
       - run: python monitor.py --count 2 --interval 1
   windows:
     runs-on: windows-2025
+    env:
+      PTG_LIVE: "1"
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

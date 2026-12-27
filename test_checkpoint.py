@@ -55,7 +55,7 @@ class Restart(unittest.TestCase):
             self.assertEqual(self.reader.state()[0], 1)
 
 
-@unittest.skipUnless(sys.platform == "win32" and os.getenv("PTG_LIVE") == "1",
+@unittest.skipUnless(sys.platform == "win32" and (__name__ == "__main__" or os.getenv("PTG_LIVE") == "1"),
                      "Opt in on Windows with a readable Sysmon channel")
 class WindowsActivity(unittest.TestCase):
     def test_live_restart(self):
@@ -121,5 +121,6 @@ class WindowsActivity(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    os.environ["PTG_LIVE"] = "1"
-    unittest.main(verbosity=2)
+    suite = unittest.main(verbosity=2, exit=False)
+    if suite.result.skipped or not suite.result.wasSuccessful():
+        sys.exit(1)
