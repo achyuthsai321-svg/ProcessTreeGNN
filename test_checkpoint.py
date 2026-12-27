@@ -83,7 +83,7 @@ class WindowsActivity(unittest.TestCase):
             self.assertTrue(0 < len(json.loads(reader.state()[2])) < WIDTH)
             stop = reader.state()[0]
             reader.db.close()
-            generate(132)
+            generate(140)
             reader = open_reader()
             self.assertEqual(reader.state()[0], stop)
             results, clean = [], {}
@@ -104,13 +104,13 @@ class WindowsActivity(unittest.TestCase):
                             clean[rid] = parse(xml)
                     return batch
                 results.extend(reader.poll(collect))
-                if len(clean)>=WIDTH and results:
+                if len(clean)>=2*WIDTH and results:
                     break
                 time.sleep(.5)
             self.assertTrue(results)
             self.assertEqual(results[0]["last_record"], initial+WIDTH)
             self.assertTrue(all(r["edges"] and r["processes"] and math.isfinite(r["score"]) for r in results))
-            self.assertGreaterEqual(len(clean), WIDTH)
+            self.assertGreaterEqual(len(clean), 2*WIDTH)
             model = Stream()
             benign = [r for event in clean.values() if (r:=model.push(event))]
             print(json.dumps(dict(os=platform.platform(), channel=CHANNEL,

@@ -1,26 +1,33 @@
-# Sysmon stream scoring · research preview
+# Windows Sysmon monitoring and restart recovery
 
-## Windows launch
+## Submission demo on Windows 11
 
-Extract the full release. With Python 3.12 and the Windows Python launcher installed, double-click Run_Sysmon.bat. It installs CPU dependencies in .venv if missing. Choose 1 to process two windows of generated XML. Choose 2 only on a computer where you have permission to read an existing Microsoft-Windows-Sysmon/Operational channel. The launcher neither installs Sysmon nor changes audit settings. Press Ctrl+C to end collection. The older Run_Monitor.bat remains a separate PID viewer.
+Use a machine where you have permission to read the existing [Sysmon Operational log](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon). The launcher does not install Sysmon or change its policy. Verify the service is recording process creations with PowerShell.
 
-In an activated project environment the equivalent commands are python live.py --demo and python live.py. Live mode listens only for future records. Quiet systems may take a long time to fill a window. The first score appears after 67 events. A partial window is discarded at shutdown. There is no persistent cursor, recovery of missed events or guarantee of lossless capture.
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational';Id=1} -MaxEvents 1 | Select-Object Id,RecordId,TimeCreated
+```
 
-## What the output means
+1. Extract the repository and install 64-bit Python 3.12 with the launcher. Open Run_Sysmon.bat. Option 1 scores generated XML, option 2 starts the persistent live reader, and option 3 runs two Windows checks. The first setup needs internet.
+2. For option 2, look for a fresh UTC heartbeat every ten seconds. The numbers show the last committed record, pending events and completed windows. A heartbeat alone shows that polling runs. Confirm the record number increases as applications open.
+3. Press Ctrl+C with a partial window. Open an ordinary application while the reader is stopped. Restart option 2 in the same project directory. It reopens the same checkpoint and catches up on retained records. At 67 events it prints process, artifact and edge counts, a score and the last record number. Compute time excludes polling and waiting for events.
+4. For option 3, close other demos first. The integration check creates temporary state, reads live events, closes the database, runs harmless whoami.exe processes and resumes. The check creates 152 short-lived processes per pass. It requires Sysmon Event 1 enabled for the process, PID and parent PID. Review local logs in private/windows-check-1.txt and private/windows-check-2.txt. Check the OS build and both OK lines. Generated XML alone does not count as a Windows test.
 
-The terminal displays a model score, a comparison with the fixed 0.9427633881568909 SILRAD validation cutoff, and local compute time. A high score is a research observation. A low score does not establish safety. No files or processes are blocked, deleted or quarantined. Keep existing endpoint protection enabled.
+## What recovery guarantees
 
-The Windows adapter uses the native Windows Event Log pull subscription. It reads event XML in memory, selects process and parent identifiers and object proxies and discards the original XML. It retains only the current event window. It prints aggregate outputs locally and does not persist or upload raw records. Initial Python package installation may require network access.
+On first use the newest retained record becomes the anchor. Existing history is skipped. Subsequent polls request the anchor and up to 256 newer records in ascending order through the native Windows Event Log API. Each committed event advances the SQLite cursor and stores the partial window atomically. The last 1,000 complete scores are retained in the scores table. A crash after commit may suppress a console line. Inspect the stored result by last_record. Run only one reader per state file.
 
-The model was trained on encoded fields. Raw Sysmon fields cannot reconstruct the publisher's original FastText mapping. Live object feature values are set to zero and entity equality is used within each window. The live adapter and the RADAR adapter can group objects differently. Scores are uncalibrated under this change. No new accuracy claims follow from connecting a sensor.
+A changed anchor, missing record, access failure or log clearance stops collection. Records already overwritten by Windows cannot be reconstructed. Preserve the old database and check channel retention before choosing a new state path. A new file starts at the current end and leaves the gap unresolved.
 
-## Evidence and open validation work
+```powershell
+.venv\Scripts\python.exe live.py --once
+.venv\Scripts\python.exe live.py --state private/new-session.sqlite3
+```
 
-- The included XML demo and 17 automated tests passed on Linux CPU.
-- The command python verify_stream.py path-to-RADAR-release.zip reads the same Zenodo archive as transfer.py. It replays 350,604 CSV records through the buffer and scorer with the RADAR field adapter. A final 60-event partial window is flushed for parity with the archived study. All 5,233 decisions matched, with a maximum score difference below 0.000001. See [stream check](study/stream-replay.json). The replay bypasses the Windows subscription and XML parsing.
-- The frozen model flagged 40 of 500 positive RADAR windows and 76 of 4,733 negative windows. This is 8% recall on this archived transfer experiment. Do not interpret parity with that experiment as live detection validation.
-- Before claiming live validation, independently verify subscription delivery, coverage, missing events, buffering, restarts and end-to-end latency on authorized Windows hosts. Check false alerts per host-hour on ordinary activity and measure recall and time to first alert using separately labelled, authorized recorded traces with independent execution identifiers. Preserve a blind holdout and agree on acceptance criteria before evaluation. No live malware execution is necessary for replay testing. No Windows host or independently labelled live feed was available for this release.
+Keep the database and any journal files private. The default is private/sysmon.sqlite3. Selected fields are pseudonymized with a keyed digest for within-window equality. The key is stored locally alongside state, so this is not encryption. Keep the directory access restricted. Raw XML, executable names and command lines are not written by the reader. The checkpoint is bound to the host name, adapter version and archived model files.
 
-## References
+## Interpretation
 
-[Microsoft Sysmon documentation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) · [Windows Event Log subscriptions](https://learn.microsoft.com/en-us/windows/win32/wes/subscribing-to-events) · [RADAR data](https://doi.org/10.5281/zenodo.14564541)
+The stream uses study/full42 and its fixed validation cutoff. Raw object values cannot recreate SILRAD's encoded numerical features. Scores are experimental. No blocking or quarantine occurs. The controlled check groups only verified child process creation records for the known benign workload. Its flags measure false alerts on that narrow workload only. Mixed background events are unlabelled and excluded from that estimate. Do not infer a general false positive rate, ransomware recall or continuous availability. The earlier RADAR replay in study/stream-replay.json concerns archived events only.
+
+GitHub's windows-2025 runner uses Windows Server. The workflow downloads Microsoft's signed Sysmon package on the temporary machine and repeats the integration check. A Windows 11 client still needs its own run.

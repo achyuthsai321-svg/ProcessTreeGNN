@@ -38,3 +38,13 @@ jobs:
         run: python test_checkpoint.py
       - name: Repeat Windows integration
         run: python test_checkpoint.py
+      - name: Verify restart across separate Python processes
+        shell: pwsh
+        run: |
+          python live.py --once
+          if ($LASTEXITCODE) { throw 'Initial checkpoint failed' }
+          1..70 | ForEach-Object { whoami.exe | Out-Null }
+          Start-Sleep 4
+          python live.py --once
+          if ($LASTEXITCODE) { throw 'Restart failed' }
+          python -c "import sqlite3; db=sqlite3.connect('private/sysmon.sqlite3'); n=db.execute('SELECT count(*) FROM scores').fetchone()[0]; print('Committed scores after restart',n); assert n >= 1"

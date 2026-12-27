@@ -27,4 +27,4 @@ The original Windows launchers and reproduce.py retain the v0.4 protocol. The st
 
 ## Publication
 
-Extract into a clean folder. README.md, .github and the Python files belong directly at the repository root. Review the diff on a branch before merging. Keep private/, .venv/, raw data and model.pt out of Git. The compact weights under study/ and audit/ are intentional. The remote repository has not been edited. Hosted CI, Windows and continuous service operation require separate verification.
+Extract into a clean folder. README.md, .github and the Python files belong directly at the repository root. Review the diff on a branch before merging. Keep private/, .venv/, raw data and model.pt out of Git. The compact weights under study/ and audit/ are intentional. The remote repository has not been edited. See LIVE.md for Windows integration checks. Continuous service operation remains unverified.

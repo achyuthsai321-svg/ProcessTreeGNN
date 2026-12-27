@@ -11,14 +11,28 @@ if errorlevel 1 (
 )
 echo 1 - Simulated XML demo
 echo 2 - Read new Sysmon events on this computer. Research scores only.
-choice /c 12 /n
-if errorlevel 3 goto failed
+echo 3 - Run live Windows integration twice (304 harmless process launches total).
+choice /c 123 /n
+if errorlevel 4 goto failed
+if errorlevel 3 goto check
 if errorlevel 2 goto live
 "%PY%" live.py --demo || goto failed
 pause
 exit /b 0
 :live
 "%PY%" live.py || goto failed
+exit /b 0
+:check
+if not exist private mkdir private
+for %%i in (1 2) do (
+  "%PY%" test_checkpoint.py >"private\windows-check-%%i.txt" 2>&1
+  if errorlevel 1 (
+    type "private\windows-check-%%i.txt"
+    goto failed
+  )
+  type "private\windows-check-%%i.txt"
+)
+pause
 exit /b 0
 :failed
 echo See the error above. Live mode needs Windows and an existing readable Sysmon Operational channel.

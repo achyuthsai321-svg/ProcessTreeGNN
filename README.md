@@ -1,5 +1,9 @@
 # ProcessTreeGNN
 
+**Windows monitoring update** · [Run the live check twice](LIVE.md) · [View CI](https://github.com/achyuthsai321-svg/ProcessTreeGNN/actions)
+
+The experimental reader now saves partial 67-event windows and resumes from retained Sysmon records. Choose option 2 in Run_Sysmon.bat for live monitoring or option 3 for two controlled integration checks. Windows Server tests and Windows 11 client validation are tracked separately.
+
 **Research release 0.5.0 · Windows event graph classification**
 
 [Research report](ProcessTreeGNN-Report.html) · [Reproduction guide](VERIFY.md) · [Integrity audit](audit/integrity.json) · [Error analysis](audit/strict/errors.csv) · [Tests](audit/tests.txt) · [Deployment limits](SECURITY.md)
@@ -56,7 +60,7 @@ Download the [project ZIP](https://github.com/achyuthsai321-svg/ProcessTreeGNN/a
 | Trained model replay | `Run_Study.bat` → **1** | Recompute 478 scores and check them against the saved predictions |
 | Local process activity | `Run_Monitor.bat` | Watch process counts and parent IDs refresh every three seconds |
 | Simulated Sysmon stream | `Run_Sysmon.bat` → **1** | Score two windows of generated XML events |
-| Experimental Windows subscription | `Run_Sysmon.bat` → **2** | Read new events from an existing, readable Sysmon Operational channel |
+| Persistent Windows reader | `Run_Sysmon.bat` → **2** | Read new events from an existing, readable Sysmon Operational channel |
 | Complete study | `Run_Study.bat` → **2** | Train three initializations and two model variants, fit the baseline and evaluate transfer |
 
 ### Local process dashboard
@@ -65,7 +69,7 @@ Download the [project ZIP](https://github.com/achyuthsai321-svg/ProcessTreeGNN/a
 
 *The project’s HTML dashboard rendered with simulated process IDs and counts.* Each sample compares visible processes with the previous snapshot. The monitor keeps the latest 60 samples in `private/live`. It can miss short-lived processes. Press **Ctrl+C** in the terminal to stop it.
 
-The **dashboard** shows operating system activity. The separate **Sysmon reader** builds a graph after every 67 new events and prints an experimental score. It takes no automatic action. [Recorded replay](study/stream-replay.json) matched all 5,233 offline decisions, including the mistakes. The live Windows subscription still needs testing on Windows. See [live setup and limitations](LIVE.md).
+The **dashboard** shows operating system activity. The separate **Sysmon reader** builds a graph after every 67 new events and prints an experimental score. It takes no automatic action. [Recorded replay](study/stream-replay.json) matched all 5,233 offline decisions, including the mistakes. Windows 11 validation requires a local run. See [live setup and limitations](LIVE.md).
 
 ## What the experiments show
 

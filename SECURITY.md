@@ -6,7 +6,7 @@ The strict workflow checks the published CSV digest, regenerates graph digests f
 
 ## Release decision
 
-Keep the classifier in offline research use. Do not use scores to isolate machines or terminate processes. The local PID viewer has no threat classifier. The experimental Sysmon subscription uses the older study checkpoint and cannot recreate the training representation from raw events.
+Keep the classifier in offline research use. Do not use scores to isolate machines or terminate processes. The local PID viewer has no threat classifier. The experimental Sysmon reader uses the older study checkpoint and cannot recreate the training representation from raw events.
 
 ## Before a company pilot
 
@@ -15,3 +15,5 @@ Keep the classifier in offline research use. Do not use scores to isolate machin
 - Test event loss, cursor persistence, restarts, backpressure, permissions and clock skew on Windows. Measure collector health, resource use and end-to-end latency during a multi-day soak.
 - Document access controls, retention, incident ownership and rollback. For a failed pilot stop the collector, retain approved aggregate diagnostics and revert to the previous approved monitoring configuration.
 - Confirm redistribution rights with project coauthors before assigning a software license. No new license is granted here.
+
+Keep checkpoint databases, SQLite sidecars and local test logs under private/. See [the live guide](LIVE.md) for data handling and gap recovery.
