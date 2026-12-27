@@ -31,3 +31,7 @@ Keep the database and any journal files private. The default is private/sysmon.s
 The stream uses study/full42 and its fixed validation cutoff. Raw object values cannot recreate SILRAD's encoded numerical features. Scores are experimental. No blocking or quarantine occurs. The controlled check groups only verified child process creation records for the known benign workload. Its flags measure false alerts on that narrow workload only. Mixed background events are unlabelled and excluded from that estimate. Do not infer a general false positive rate, ransomware recall or continuous availability. The earlier RADAR replay in study/stream-replay.json concerns archived events only.
 
 GitHub's windows-2025 runner uses Windows Server. The workflow downloads Microsoft's signed Sysmon package on the temporary machine and repeats the integration check. A Windows 11 client still needs its own run.
+
+### Initial Windows Server observation
+
+The [first instrumented run](https://github.com/achyuthsai321-svg/ProcessTreeGNN/actions/runs/52114825385/job/161145892903) recovered 302 records and scored four full windows before a temporary database cleanup failure. Both isolated 67-event process-creation windows exceeded the archived cutoff. Repeated launches by a single parent produce an unusual graph and expose a serious false-alarm risk. The cleanup fix keeps the database open only until the reader closes. Subsequent CI logs record each repeat separately. No threshold was changed based on these results.
